@@ -1,12 +1,14 @@
 #!/system/bin/sh
-# UID 内核隐藏（合并自 fgetpriority v0.0.4）
-# 通过加载内核模块隐藏 getpriority 查询结果，配置仅一个开关
+# UID 内核隐藏（合并自 fgetpriority v0.0.7）
+# 内核模块 hook getpriority，策略由 fgp-sync 守护进程从 HMA 配置同步下发
 set -eu
 MODDIR=${0%/*}
 ID=HMAPLUS
 STORE=/data/adb/HMAPLUS
 CONF="$STORE/uid.conf"
 KO="$MODDIR/ko/fgetpriority.ko"
+SYNC_BIN="$MODDIR/bin/fgp-sync"
+SYNC_STATE=/data/adb/modules/fgetpriority
 LOG_FILE="$MODDIR/webroot/hmaplusa_log.txt"
 LOG_MAX_LINES=200
 
@@ -52,9 +54,32 @@ is_supported() {
     [ -f "$KO" ]
 }
 
+start_sync() {
+    [ -x "$SYNC_BIN" ] || return 0
+    is_loaded || return 0
+    [ -n "$(pidof fgp-sync 2>/dev/null)" ] && return 0
+    mkdir -p "$SYNC_STATE" 2>/dev/null
+    chmod 755 "$SYNC_STATE" 2>/dev/null || true
+    "$SYNC_BIN" --daemon >/dev/null 2>&1 &
+    sleep 1
+    if [ -n "$(pidof fgp-sync 2>/dev/null)" ]; then
+        log_write UID "UID 策略同步已启动 · $("$SYNC_BIN" --status 2>&1 | tr '\n' ' ' | cut -c1-160)"
+    else
+        log_write ERROR "UID 策略同步启动失败 · $("$SYNC_BIN" --status 2>&1 | tr '\n' ' ' | cut -c1-160)"
+    fi
+}
+
+stop_sync() {
+    [ -n "$(pidof fgp-sync 2>/dev/null)" ] || return 0
+    pkill -15 -x fgp-sync 2>/dev/null || true
+    sleep 1
+    pkill -9 -x fgp-sync 2>/dev/null || true
+}
+
 load_module() {
     is_supported || return 2
     if is_loaded; then
+        start_sync
         return 0
     fi
     kptr_set=$(cat /proc/sys/kernel/kptr_restrict 2>/dev/null || echo 0)
@@ -69,11 +94,14 @@ load_module() {
     else
         return 1
     fi
-    is_loaded
+    is_loaded || return 1
+    start_sync
+    return 0
 }
 
 unload_module() {
     is_loaded || return 0
+    stop_sync
     rmmod fgetpriority 2>/dev/null || return 1
     ! is_loaded
 }
@@ -146,5 +174,22 @@ case "${1:-status}" in
             fi
         fi
         status ;;
+    diag)
+        set +e
+        echo "内核: $(uname -r)"
+        echo "KMI : $(kmi_name)"
+        echo "ko  : $([ -f "$KO" ] && echo "存在 $(du -h "$KO" | cut -f1)" || echo 缺失)"
+        echo "加载: $(is_loaded && echo 是 || echo 否)"
+        echo "守护: $(pidof fgp-sync 2>/dev/null || echo 未运行)"
+        echo "状态目录: $([ -d "$SYNC_STATE" ] && echo 存在 || echo 缺失)"
+        echo "--- sync status ---"
+        "$SYNC_BIN" --status 2>&1 | head -20
+        echo "--- sync dump ---"
+        "$SYNC_BIN" --dump 2>&1 | head -20
+        echo "--- dmesg ---"
+        dmesg 2>/dev/null | grep -i fgetpriority | tail -15
+        echo "--- 配置 ---"
+        ls -d /data/misc/*hide_my_applist* 2>/dev/null
+        ;;
     *) echo '未知操作' >&2; exit 1 ;;
 esac

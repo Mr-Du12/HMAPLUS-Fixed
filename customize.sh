@@ -32,7 +32,7 @@ if [ ! -f "$MODPATH/webroot/WhiteList_web.json" ]; then
     echo "[]" > "$MODPATH/webroot/WhiteList_web.json"
 fi
 
-# UID 内核隐藏：按内核版本挑选匹配的 ko（取自 fgetpriority v0.0.4）
+# UID 内核隐藏：按内核版本挑选匹配的 ko（取自 fgetpriority v0.0.7）
 kmi_from_uname() {
     _r="$(uname -r)"
     _branch="$(echo "$_r" | grep -oE 'android[0-9]+' | head -n1)"
@@ -84,6 +84,7 @@ for f in "$MODPATH"/*.sh; do
     [ -e "$f" ] && set_perm "$f" 0 0 0755
 done
 [ -f "$MODPATH/ko/fgetpriority.ko" ] && set_perm "$MODPATH/ko/fgetpriority.ko" 0 0 0644
+[ -f "$MODPATH/bin/fgp-sync" ] && set_perm "$MODPATH/bin/fgp-sync" 0 0 0755
 
 ui_print "-----------------------------"
 ui_print "    安装完成 重启后生效      "

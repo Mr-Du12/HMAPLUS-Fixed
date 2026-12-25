@@ -1145,6 +1145,62 @@
             color: var(--sub);
         }
 
+        .update-icon {
+            background: linear-gradient(135deg, #4a9eff, #2f7df6);
+            box-shadow: 0 4px 16px rgba(47, 125, 246, 0.3);
+        }
+
+        .pwd-wrap {
+            margin: 18px 24px 0;
+            padding: 14px;
+            border-radius: 14px;
+            background: var(--input);
+            text-align: center;
+        }
+
+        .pwd-label {
+            display: block;
+            font-size: 12px;
+            color: var(--sub);
+        }
+
+        .pwd-code {
+            display: block;
+            margin-top: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            color: var(--blue);
+        }
+
+        .update-actions {
+            display: flex;
+            gap: 10px;
+            padding: 14px 24px 0;
+        }
+
+        .update-btn {
+            flex: 1;
+            height: 44px;
+            line-height: 44px;
+            border-radius: 14px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .update-btn.ghost {
+            background: var(--input);
+            color: var(--text);
+        }
+
+        .update-btn.primary {
+            background: var(--blue);
+            color: #fff;
+        }
+
         /* ===== 空状态 ===== */
         .empty-state {
             text-align: center;
@@ -1596,7 +1652,7 @@
             </label>
         </div>
 
-        <div class="uid-hint">通过内核模块 hook <code>getpriority</code>，隐藏进程优先级信息。开启后立即加载，关闭后卸载，不影响目录清理。</div>
+        <div class="uid-hint">通过内核模块 hook <code>getpriority</code>，按 HMA 黑名单隐藏进程优先级信息，由 fgp-sync 守护进程同步名单。开启后立即加载，关闭后卸载，不影响目录清理。</div>
 
         <div class="uid-section">
             <div class="uid-section-title">运行信息</div>
@@ -1700,6 +1756,32 @@
         </div>
     </div>
 
+    <!-- 更新弹窗 -->
+    <div class="about-overlay" id="update-overlay" onclick="closeUpdateDialog()">
+        <div class="about-box" onclick="event.stopPropagation()">
+            <div class="about-header">
+                <div class="about-icon update-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <path d="M7 10l5 5 5-5"></path>
+                        <path d="M12 15V3"></path>
+                    </svg>
+                </div>
+                <div class="about-title">更新模块</div>
+                <div class="about-subtitle">前往网盘下载最新版本</div>
+            </div>
+            <div class="pwd-wrap">
+                <span class="pwd-label">提取码</span>
+                <span class="pwd-code">0000</span>
+            </div>
+            <div class="update-actions">
+                <div class="update-btn ghost" onclick="copyPwd()">复制提取码</div>
+                <div class="update-btn primary" onclick="openUpdateLink()">打开网盘</div>
+            </div>
+            <div class="about-close" onclick="closeUpdateDialog()">关闭</div>
+        </div>
+    </div>
+
     <!-- 主题切换弹窗 -->
     <div class="theme-overlay" id="theme-overlay" onclick="closeThemePicker()">
         <div class="theme-box" onclick="event.stopPropagation()">
@@ -1755,7 +1837,7 @@
             </div>
 
             <div class="about-notice" id="about-notice">
-                本模块基于 Hide My Applist 增强版，开机检查 HMA 配置下的应用目录，自动清理黑名单残留，并在开启后通过内核模块全局隐藏 getpriority 查询结果。本 WebUI 与 HMA 模块本身无关，如有问题请不要向 HMA 原作者反馈。
+                本模块基于 Hide My Applist 增强版，开机检查 HMA 配置下的应用目录，自动清理黑名单残留，并在开启后通过内核模块按 HMA 黑名单隐藏 getpriority 查询结果。本 WebUI 与 HMA 模块本身无关，如有问题请不要向 HMA 原作者反馈。
             </div>
 
             <div class="about-links">
@@ -1972,7 +2054,22 @@
 
         function onMenuUpdate() {
             closeMenu();
-            const url = 'https://1818192474.share.123pan.cn/123pan/hq6djv-ewpq';
+            setTimeout(() => document.getElementById('update-overlay').classList.add('show'), 150);
+        }
+
+        function closeUpdateDialog() {
+            document.getElementById('update-overlay').classList.remove('show');
+        }
+
+        function copyPwd() {
+            copyText('0000')
+                .then(() => showToast('已复制提取码 0000'))
+                .catch(() => showToast('提取码：0000'));
+        }
+
+        function openUpdateLink() {
+            const url = 'https://mingda.lanzoue.com/b0umt2xzc';
+            closeUpdateDialog();
             setTimeout(() => {
                 // 交给系统打开，跳出 WebView 用外部浏览器
                 if (window.ksu && typeof ksu.exec === 'function') {
