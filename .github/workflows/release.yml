@@ -1,10 +1,12 @@
 name: Build & Release
 
+# 发布走手动流程（见 GIT_RULES.md 第 4 节）：本地打包、写日志、打 tag、发 Release。
+# 这个工作流只做备用构建，手动触发，避免 tag 推送时重复上传资产或覆盖手写正文。
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -33,7 +35,7 @@ jobs:
           unzip -l "$GITHUB_WORKSPACE/dist/${{ steps.version.outputs.zip_name }}"
 
       - name: Upload asset
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*.zip
@@ -41,7 +43,7 @@ jobs:
           generate_release_notes: false
 
       - name: Update update.json
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'workflow_dispatch'
         run: |
           DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.version.outputs.zip_name }}"
           cat > update.json << EOF
