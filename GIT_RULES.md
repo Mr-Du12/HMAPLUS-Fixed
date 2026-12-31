@@ -34,12 +34,12 @@
 
 - tag：`v1.80`（全小写，去掉 `module.prop` 里的 `V` 前缀）。
 - Release 标题：`V1.80`，和 tag 对应。
-- Release 正文：取 `CHANGELOG.md` 中该版本的段落，不另写一份。
+- Release 正文：取 `changelog.md` 中该版本的段落，不另写一份。
 - 发布顺序（固定流程）：
   1. 改 `module.prop` 的 `version` / `versionCode`
   2. 打包
   3. 冒烟检查（见第 7 节）
-  4. 写 `CHANGELOG.md` 草案，交本人确认
+  4. 写 `changelog.md` 草案，交本人确认
   5. 确认后才打 tag、发 Release、更新 `update.json`
 
 ## 5. 更新日志（简约）
@@ -48,7 +48,7 @@
 - 每条一句话，整段不超过 6 条。
 - 只写用户能感知的变化；内部重构不写，除非影响使用行为。
 - 必须本人确认后才发布：不得自行补全、改写、润色用户提供的日志文本。
-- 新版本追加到 `CHANGELOG.md` 最上方，旧版本不删不改。
+- 新版本追加到 `changelog.md` 最上方，旧版本不删不改。
 
 示例：
 
@@ -77,7 +77,7 @@
 - 页面 JS 抽出来 `node --check`。
 - HTML 标签配平、无重复 id。
 - 动了清理逻辑：用 `/tmp` 假目录模拟跑一遍 `clean.sh full` / `pkg`，确认白名单和目录白名单都生效。
-- 更新 `CHANGELOG.md`，确认版本号三处一致（`module.prop`、包名、tag）。
+- 更新 `changelog.md`，确认版本号三处一致（`module.prop`、包名、tag）。
 
 ## 8. 禁止事项
 
