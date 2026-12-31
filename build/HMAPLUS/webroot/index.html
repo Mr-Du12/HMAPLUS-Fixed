@@ -380,9 +380,9 @@
         }
         .view-hint b { color: var(--text); font-weight: 600; }
 
-        /* ===== UID 卡片（自动清理页复用） ===== */
+        /* ===== 信息卡片（自动清理页使用） ===== */
 
-        .uid-card {
+        .info-card {
             background: var(--card);
             border-radius: 16px;
             padding: 16px;
@@ -394,160 +394,17 @@
             margin-bottom: 14px;
         }
 
-        .uid-card-title {
+        .info-card-title {
             font-size: 15px;
             font-weight: 700;
             color: var(--text);
         }
 
-        .uid-card-sub {
+        .info-card-sub {
             font-size: 12px;
             color: var(--sub);
             margin-top: 4px;
             line-height: 1.4;
-        }
-
-        .uid-section {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 6px;
-        }
-
-        .uid-section-title {
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--text);
-        }
-
-        .uid-section-title .uid-count {
-            color: var(--blue);
-            margin-left: 4px;
-        }
-
-        .uid-link-btn {
-            background: none;
-            border: none;
-            color: var(--blue);
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            font-family: inherit;
-            padding: 4px 0;
-        }
-        .uid-link-btn:active { opacity: 0.6; }
-        .uid-link-btn:disabled { color: var(--sub); opacity: 0.5; }
-
-        .uid-hint {
-            font-size: 12px;
-            color: var(--sub);
-            line-height: 1.6;
-            margin-bottom: 12px;
-        }
-
-        .uid-input-row {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 6px;
-        }
-
-        .uid-input {
-            flex: 1;
-            height: 46px;
-            border-radius: 14px;
-            border: 1px solid var(--border);
-            background: var(--input);
-            color: var(--text);
-            padding: 0 14px;
-            font-size: 14px;
-            outline: none;
-            font-family: 'SF Mono', 'Fira Code', monospace;
-            min-width: 0;
-        }
-        .uid-input:focus { border-color: var(--blue); }
-        .uid-input::placeholder { color: var(--sub); font-family: inherit; }
-
-        .uid-add-btn {
-            width: 74px;
-            height: 46px;
-            border: none;
-            border-radius: 14px;
-            background: var(--blue);
-            color: #fff;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            flex-shrink: 0;
-            font-family: inherit;
-        }
-        .uid-add-btn:active { opacity: 0.8; }
-        .uid-add-btn:disabled { opacity: 0.45; cursor: default; }
-
-        .uid-error {
-            font-size: 12px;
-            color: var(--red);
-            min-height: 16px;
-            margin-bottom: 6px;
-        }
-
-        .uid-list {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-
-        .uid-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 12px 14px;
-            box-shadow: 0 2px 10px var(--shadow);
-        }
-
-        .uid-name {
-            flex: 1;
-            font-size: 13px;
-            font-family: 'SF Mono', 'Fira Code', monospace;
-            word-break: break-all;
-            color: var(--text);
-            min-width: 0;
-        }
-
-        .uid-badge {
-            font-size: 10px;
-            font-weight: 700;
-            padding: 2px 7px;
-            border-radius: 6px;
-            background: var(--green-bg);
-            color: var(--green);
-            flex-shrink: 0;
-        }
-
-        .uid-remove {
-            width: 32px;
-            height: 32px;
-            border: none;
-            border-radius: 10px;
-            background: var(--red-bg);
-            color: var(--red);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-        .uid-remove:active { opacity: 0.7; }
-
-        .uid-empty {
-            text-align: center;
-            padding: 36px 12px;
-            color: var(--sub);
-            font-size: 14px;
         }
 
         /* ===== 悬浮底部栏 ===== */
@@ -1600,16 +1457,14 @@
         body.theme-material .app-icon,
         body.theme-material .app-native-icon { border-radius: 14px; }
 
-        /* ===== UID 卡片（自动清理页复用） ===== */
+        /* ===== 信息卡片（自动清理页） ===== */
         /* 自动清理页：说明卡片与上方分段控件、下方搜索框/列表左右对齐 */
-        #auto-view > .uid-card { margin: 0 22px 14px; }
-        .uid-card {
+        #auto-view > .info-card { margin: 0 22px 14px; }
+        .info-card {
             border: none;
             border-radius: var(--r-card);
             box-shadow: 0 4px 14px var(--shadow);
         }
-        .uid-hint { line-height: 1.7; }
-        .uid-item { border-radius: var(--r-card); }
 
         /* ===== 悬浮底部栏（毛玻璃） ===== */
         .bottom-bar {
@@ -1665,7 +1520,7 @@
         body.theme-linear .seg-thumb { background: #1b1c21; }
         body.theme-linear .app-card,
         body.theme-linear .stat-card,
-        body.theme-linear .uid-card,
+        body.theme-linear .info-card,
         body.theme-linear .icon-btn,
         body.theme-linear .tab,
         body.theme-linear .search-bar {
@@ -1750,10 +1605,10 @@
 
     <!-- ===== 视图：自动清理 ===== -->
     <div id="auto-view" style="display:none">
-        <div class="uid-card">
+        <div class="info-card">
             <div>
-                <div class="uid-card-title">自动清理应用</div>
-                <div class="uid-card-sub">勾选应用名单，冷启动后自动清理全部黑名单（仅冷启动生效）</div>
+                <div class="info-card-title">自动清理应用</div>
+                <div class="info-card-sub">勾选应用名单，冷启动后自动清理全部黑名单（仅冷启动生效）</div>
             </div>
         </div>
         <div class="search-wrap">
@@ -2542,14 +2397,14 @@
                 let html = '';
                 lines.forEach(line => {
                     // 格式: [时间] [类型] [来源] 消息   来源可省略(兼容旧日志)
-                    const match = line.match(/^\[(.+?)\]\s+\[(INFO|UID|ERROR)\]\s+(?:\[([A-Z]{2,4})\]\s+)?(.+)$/);
+                    const match = line.match(/^\[(.+?)\]\s+\[(INFO|ERROR)\]\s+(?:\[([A-Z]{2,4})\]\s+)?(.+)$/);
                     if (match) {
                         const time = match[1];
                         const type = match[2].toLowerCase();
                         const comp = match[3] || '';
                         const msg = match[4];
                         const cls = type === 'error' ? 'error' : 'info';
-                        const typeLabel = type === 'error' ? '错误' : (type === 'uid' ? 'UID' : '清理');
+                        const typeLabel = type === 'error' ? '错误' : '清理';
                         html += `
                             <div class="log-item ${cls}">
                                 <div class="log-time">${escHtml(time)}</div>
@@ -2579,8 +2434,6 @@
         }
 
         async function clearLog() {
-            if (!confirm('确定要清空所有日志吗？')) return;
-
             if (window.ksu) {
                 try {
                     await ksuExec('echo -n "" > /data/adb/modules/HMAPLUS/webroot/hmaplusa_log.txt && chmod 666 /data/adb/modules/HMAPLUS/webroot/hmaplusa_log.txt');
