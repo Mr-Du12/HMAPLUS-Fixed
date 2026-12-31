@@ -19,33 +19,57 @@ BLACKLIST_FILE="$WEB_DIR/blacklist.json"
 LOG_FILE="$WEB_DIR/hmaplusa_log.txt"
 LOG_MAX_BYTES=131072
 LOCK="$MOD_DIR/.clean.lock"
+LAST_FILE="$WEB_DIR/last_clean.json"
 COMPONENT="CLN"
 
 mkdir -p "$WEB_DIR" 2>/dev/null
 
-# --- 单实例保护：已有清理进程在跑则等待（最多 5 秒），避免队列事件被丢弃 ---
-if [ -f "$LOCK" ]; then
-    OLD_PID=$(cat "$LOCK" 2>/dev/null | tr -d '[:space:]')
-    if [ -n "$OLD_PID" ] && [ "$OLD_PID" != "$$" ] && kill -0 "$OLD_PID" 2>/dev/null; then
-        WAIT_N=0
-        while [ "$WAIT_N" -lt 5 ] && kill -0 "$OLD_PID" 2>/dev/null; do
+# --- 单实例保护：mkdir 原子加锁；抢不到锁就等最多 5 秒，仍被占用则退出 ---
+# 旧版本用普通文件当锁，升级后可能是残留文件，这里直接清掉。
+[ -f "$LOCK" ] && rm -f "$LOCK" 2>/dev/null
+acquire_lock() {
+    if mkdir "$LOCK" 2>/dev/null; then
+        printf '%s\n' "$$" > "$LOCK/pid" 2>/dev/null
+        return 0
+    fi
+    local old i=0
+    old=$(cat "$LOCK/pid" 2>/dev/null | tr -d '[:space:]')
+    if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
+        while [ "$i" -lt 5 ] && [ -d "$LOCK" ] && kill -0 "$old" 2>/dev/null; do
             sleep 1
-            WAIT_N=$((WAIT_N + 1))
+            i=$((i + 1))
         done
-        if [ -f "$LOCK" ] && kill -0 "$OLD_PID" 2>/dev/null; then
-            exit 0
+        if [ -d "$LOCK" ] && kill -0 "$old" 2>/dev/null; then
+            return 1
         fi
     fi
-fi
-echo $$ > "$LOCK" 2>/dev/null
-trap 'rm -f "$LOCK"' EXIT
+    # 持有者已退出或锁已损坏：清掉重抢一次
+    rm -rf "$LOCK" 2>/dev/null
+    if mkdir "$LOCK" 2>/dev/null; then
+        printf '%s\n' "$$" > "$LOCK/pid" 2>/dev/null
+        return 0
+    fi
+    return 1
+}
+
+acquire_lock || exit 0
+trap 'rm -rf "$LOCK"' EXIT
 
 # --- 统一日志格式：[时间] [级别] [来源] 消息，按大小轮转 ---
+# 日志分类：清理；ERROR/WARN 统一归到「异常」
+LOG_CAT="清理"
+LOG_OFF_FILE="$WEB_DIR/log_off"
+
 log_line() {
     local lvl=$1; shift
+    local msg=$1; shift
+    local cat=${1:-$LOG_CAT}
+    # 总开关：log_off 存在时一律不写
+    [ -f "$LOG_OFF_FILE" ] && return 0
+    case "$lvl" in ERROR|WARN) cat="异常" ;; esac
     local ts size
     ts=$(date '+%Y-%m-%d %H:%M:%S')
-    printf '[%s] [%s] [%s] %s\n' "$ts" "$lvl" "$COMPONENT" "$*" >> "$LOG_FILE" 2>/dev/null || return 0
+    printf '[%s] [%s] [%s] %s\n' "$ts" "$lvl" "$cat" "$msg" >> "$LOG_FILE" 2>/dev/null || return 0
     size=$(wc -c < "$LOG_FILE" 2>/dev/null | tr -d ' ')
     if [ -n "$size" ] && [ "$size" -gt "$LOG_MAX_BYTES" ]; then
         tail -n 600 "$LOG_FILE" > "${LOG_FILE}.tmp" 2>/dev/null \
@@ -154,12 +178,31 @@ load_cleaned() {
 
 write_stats() {
     load_cleaned
-    local bl wl
+    local bl wl lr lt ld
     bl=$(count_nonempty "$BLACK_LIST")
     wl=$(count_nonempty "$WHITE_LIST")
-    printf '{"pid":%s,"blacklist":%s,"whitelist":%s,"cleaned":%s}\n' \
-        "$$" "$bl" "$wl" "$CLEANED_COUNT" > "$STATS_FILE" 2>/dev/null
+    # 上次清理摘要：未清理过时输出 0 / 空串，WebUI 据此显示"尚未清理"
+    lr=0
+    lt=""
+    ld=0
+    if [ -f "$LAST_FILE" ]; then
+        lr=$(sed -n 's/.*"round":\([0-9]*\).*/\1/p' "$LAST_FILE" 2>/dev/null | head -n1)
+        lt=$(sed -n 's/.*"time":"\([^"]*\)".*/\1/p' "$LAST_FILE" 2>/dev/null | head -n1)
+        ld=$(sed -n 's/.*"duration":\([0-9]*\).*/\1/p' "$LAST_FILE" 2>/dev/null | head -n1)
+        [ -z "$lr" ] && lr=0
+        [ -z "$ld" ] && ld=0
+    fi
+    printf '{"pid":%s,"blacklist":%s,"whitelist":%s,"cleaned":%s,"last_round":%s,"last_time":"%s","last_duration":%s}\n' \
+        "$$" "$bl" "$wl" "$CLEANED_COUNT" "$lr" "$lt" "$ld" > "$STATS_FILE" 2>/dev/null
     chmod 666 "$STATS_FILE" 2>/dev/null
+}
+
+# 记录本次清理摘要，供 WebUI 首页展示
+write_last_clean() {
+    local round=$1 dur=$2 ts
+    ts=$(date '+%m-%d %H:%M')
+    printf '{"round":%s,"time":"%s","duration":%s}\n' "$round" "$ts" "$dur" > "$LAST_FILE" 2>/dev/null
+    chmod 666 "$LAST_FILE" 2>/dev/null
 }
 
 # 清理单个包的 data / obb / media 目录，输出成功清理的目录数
@@ -206,8 +249,10 @@ case "$MODE" in
         done
         FULL_DUR=$(( $(date +%s) - FULL_T0 ))
         log_line INFO "全量清理结束 · 清理 ${ROUND} 项 · 白名单跳过 ${FULL_SKIP} 个 · 耗时 ${FULL_DUR}s"
+        write_last_clean "$ROUND" "$FULL_DUR"
         ;;
     pkg)
+        PKG_T0=$(date +%s)
         TARGET=$(printf '%s' "${2:-}" | tr -cd 'a-zA-Z0-9._-')
         if [ -z "$TARGET" ]; then
             write_stats
@@ -223,6 +268,7 @@ case "$MODE" in
                 log_line INFO "$TARGET 无 data/obb/media 目录，无需清理"
             fi
         fi
+        write_last_clean "$ROUND" "$(( $(date +%s) - PKG_T0 ))"
         ;;
     lists)
         # 仅刷新列表与统计，不删除任何目录

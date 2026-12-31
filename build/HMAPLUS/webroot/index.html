@@ -144,6 +144,16 @@
             margin-bottom: 20px;
         }
 
+        /* 上次清理摘要 */
+        .last-clean {
+            padding: 0 20px;
+            margin: -10px 0 16px;
+            font-size: 12px;
+            color: var(--sub);
+            letter-spacing: 0.2px;
+        }
+        .last-clean b { color: var(--text); font-weight: 600; }
+
         .stat-card {
             flex: 1;
             background: var(--card);
@@ -463,6 +473,7 @@
             box-shadow: 0 4px 16px rgba(91,106,191,0.3);
             transition: transform 0.15s, box-shadow 0.15s;
         }
+        .save-btn:disabled { opacity: 0.6; cursor: default; }
         .save-btn:active {
             transform: scale(0.97);
             box-shadow: 0 2px 8px rgba(91,106,191,0.2);
@@ -695,6 +706,58 @@
             word-break: break-all;
         }
 
+        /* 日志筛选与总开关 */
+        .log-tools {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+        }
+        .log-filters {
+            flex: 1;
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .log-filters::-webkit-scrollbar { display: none; }
+        .log-chip {
+            flex-shrink: 0;
+            padding: 5px 12px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--sub);
+            background: var(--input);
+            border: 1px solid var(--border);
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .log-chip.active {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue);
+        }
+        .log-switch {
+            flex-shrink: 0;
+            padding: 5px 12px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            color: var(--green);
+            background: var(--green-bg);
+            border: 1px solid transparent;
+        }
+        .log-switch.off {
+            color: var(--sub);
+            background: var(--input);
+            border-color: var(--border);
+        }
+        .log-switch:active { opacity: .7; }
+
         .log-content {
             flex: 1;
             overflow-y: auto;
@@ -735,19 +798,6 @@
             font-weight: 700;
             margin-right: 8px;
             vertical-align: middle;
-        }
-
-        .log-item .log-comp {
-            display: inline-block;
-            padding: 2px 6px;
-            border-radius: 5px;
-            font-size: 10px;
-            font-weight: 700;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            margin-right: 8px;
-            vertical-align: middle;
-            background: rgba(128, 128, 128, .16);
-            color: var(--text-2, #6b7280);
         }
 
         .log-item.info .log-type {
@@ -1395,6 +1445,7 @@
 
         /* ===== 统计卡片 ===== */
         .stats-row { padding: 0 22px; gap: 10px; }
+        .last-clean { padding: 0 22px; margin: -10px 0 16px; }
         .stat-card {
             border-radius: var(--r-card);
             border: none;
@@ -1576,6 +1627,8 @@
                 <div class="stat-label"><span class="stat-badge whitelist"></span>白名单</div>
             </div>
         </div>
+
+        <div class="last-clean" id="last-clean">本次开机尚未清理</div>
 
         <div class="search-wrap">
             <input type="search" class="search-bar" id="search" placeholder="搜索应用名或包名...">
@@ -1884,6 +1937,10 @@
         <div class="log-path" id="log-path">
             <span class="log-path-tip">长按复制LOG路径</span>
             <span class="log-path-val">/data/adb/modules/HMAPLUS/webroot/hmaplusa_log.txt</span>
+        </div>
+        <div class="log-tools">
+            <div class="log-filters" id="log-filters"></div>
+            <div class="log-switch" id="log-switch" onclick="toggleLogOff()">记录中</div>
         </div>
         <div class="log-content" id="log-content">
             <div class="log-empty">
@@ -2376,60 +2433,115 @@
             document.getElementById('log-overlay').classList.remove('show');
         }
 
-        async function loadLog() {
+        // ===== 运行日志：分类筛选 + 总开关 =====
+        const LOG_CATS = ['全部', '清理', '监听', '配置', '系统', '异常', '其他'];
+        // 旧日志第三段是来源，这里映射到新分类
+        const LEGACY_CAT = { SVC: '监听', CLN: '清理', APP: '系统' };
+        let logFilter = '全部';
+        let logRaw = [];
+        let logDisabled = false;
+
+        function renderLogFilters() {
+            const box = document.getElementById('log-filters');
+            if (!box) return;
+            box.innerHTML = LOG_CATS.map(c =>
+                `<div class="log-chip${c === logFilter ? ' active' : ''}" data-cat="${c}">${c}</div>`
+            ).join('');
+            box.querySelectorAll('.log-chip').forEach(el => {
+                el.onclick = () => {
+                    logFilter = el.dataset.cat;
+                    renderLogFilters();
+                    renderLog();
+                };
+            });
+        }
+
+        function renderLogSwitch() {
+            const el = document.getElementById('log-switch');
+            if (!el) return;
+            el.textContent = logDisabled ? '已关闭' : '记录中';
+            el.classList.toggle('off', logDisabled);
+        }
+
+        function parseLogLine(line) {
+            // 新格式：[时间] [级别] [类别] 消息；旧格式第三段是 SVC/CLN/APP
+            const m = line.match(/^\[(.+?)\]\s+\[(INFO|WARN|ERROR)\]\s+(?:\[([^\]]*)\]\s+)?(.+)$/);
+            if (!m) return { time: '', lvl: '', cat: '其他', msg: line };
+            let cat = m[3] || '';
+            if (LEGACY_CAT[cat]) cat = LEGACY_CAT[cat];
+            if (!cat) cat = '其他';
+            return { time: m[1], lvl: m[2], cat, msg: m[4] };
+        }
+
+        function renderLog() {
             const contentEl = document.getElementById('log-content');
-            contentEl.innerHTML = '<div class="loading-state"><div class="spinner"></div><div>加载中...</div></div>';
-
-            try {
-                const res = await fetch('./hmaplusa_log.txt?t=' + Date.now());
-                const text = await res.text();
-
-                if (!text || text.trim() === '') {
-                    contentEl.innerHTML = `
-                        <div class="log-empty">
-                            <div class="empty-icon">📋</div>
-                            <div class="empty-text">暂无日志</div>
-                        </div>`;
-                    return;
-                }
-
-                const lines = text.trim().split('\n').reverse();
-                let html = '';
-                lines.forEach(line => {
-                    // 格式: [时间] [类型] [来源] 消息   来源可省略(兼容旧日志)
-                    const match = line.match(/^\[(.+?)\]\s+\[(INFO|ERROR)\]\s+(?:\[([A-Z]{2,4})\]\s+)?(.+)$/);
-                    if (match) {
-                        const time = match[1];
-                        const type = match[2].toLowerCase();
-                        const comp = match[3] || '';
-                        const msg = match[4];
-                        const cls = type === 'error' ? 'error' : 'info';
-                        const typeLabel = type === 'error' ? '错误' : '清理';
-                        html += `
-                            <div class="log-item ${cls}">
-                                <div class="log-time">${escHtml(time)}</div>
-                                <div class="log-msg">
-                                    <span class="log-type">${typeLabel}</span>
-                                    ${comp ? `<span class="log-comp">${escHtml(comp)}</span>` : ''}
-                                    ${escHtml(msg)}
-                                </div>
-                            </div>`;
-                    } else {
-                        // 旧格式或无法解析的行
-                        html += `
-                            <div class="log-item info">
-                                <div class="log-msg">${escHtml(line)}</div>
-                            </div>`;
-                    }
-                });
-
-                contentEl.innerHTML = html;
-            } catch (e) {
+            if (!logRaw.length) {
                 contentEl.innerHTML = `
                     <div class="log-empty">
                         <div class="empty-icon">📋</div>
                         <div class="empty-text">暂无日志</div>
                     </div>`;
+                return;
+            }
+            const rows = logRaw.filter(r => logFilter === '全部' || r.cat === logFilter);
+            if (!rows.length) {
+                contentEl.innerHTML = `
+                    <div class="log-empty">
+                        <div class="empty-icon">🔍</div>
+                        <div class="empty-text">「${escHtml(logFilter)}」暂无日志</div>
+                    </div>`;
+                return;
+            }
+            contentEl.innerHTML = rows.map(r => `
+                <div class="log-item ${r.lvl === 'ERROR' ? 'error' : 'info'}">
+                    <div class="log-time">${escHtml(r.time)}</div>
+                    <div class="log-msg">
+                        <span class="log-type">${escHtml(r.cat)}</span>
+                        ${escHtml(r.msg)}
+                    </div>
+                </div>`).join('');
+        }
+
+        async function loadLog() {
+            renderLogFilters();
+            renderLogSwitch();
+            const contentEl = document.getElementById('log-content');
+            contentEl.innerHTML = '<div class="loading-state"><div class="spinner"></div><div>加载中...</div></div>';
+
+            try {
+                const [res, offRes] = await Promise.all([
+                    fetch('./hmaplusa_log.txt?t=' + Date.now()),
+                    fetch('./log_off?t=' + Date.now()).catch(() => null)
+                ]);
+                logDisabled = !!(offRes && offRes.ok);
+                renderLogSwitch();
+                const text = await res.text();
+                logRaw = (text && text.trim())
+                    ? text.trim().split('\n').reverse().map(parseLogLine)
+                    : [];
+                renderLog();
+            } catch (e) {
+                logRaw = [];
+                renderLog();
+            }
+        }
+
+        // 日志总开关：log_off 存在即完全停止写日志，并持久化到 /data/adb/HMAPLUS
+        async function toggleLogOff() {
+            if (!window.ksu) return showToast('请在 KernelSU 环境下使用');
+            const toOff = !logDisabled;
+            const LIVE = '/data/adb/modules/HMAPLUS/webroot/log_off';
+            const STORE = '/data/adb/HMAPLUS/log_off';
+            const cmd = toOff
+                ? `mkdir -p /data/adb/HMAPLUS && echo 1 > ${LIVE} && chmod 666 ${LIVE} && cp -f ${LIVE} ${STORE}`
+                : `rm -f ${LIVE} ${STORE}`;
+            try {
+                await ksuExec(cmd);
+                logDisabled = toOff;
+                renderLogSwitch();
+                showToast(toOff ? '已关闭日志记录' : '已开启日志记录');
+            } catch (e) {
+                showToast('切换失败: ' + (e.message || e));
             }
         }
 
@@ -2514,7 +2626,7 @@
         let whiteSet = new Set();
         let blacklistSet = new Set();
         let currentFilter = 'all';
-        let stats = { pid: '--', blacklist: 0, whitelist: 0, cleaned: 0 };
+        let stats = { pid: '--', blacklist: 0, whitelist: 0, cleaned: 0, last_round: 0, last_time: '', last_duration: 0 };
 
         // 自动清理：默认勾选 4 个应用，持久化在 auto_clean.json
         const AUTO_DEFAULTS = ['com.maple.detect', 'luna.safe.luna', 'com.chunqiunativecheck', 'com.eltavine.duckdetector'];
@@ -2639,6 +2751,7 @@
                 document.getElementById('stat-pid').textContent = stats.pid || '--';
                 document.getElementById('stat-blacklist').textContent = stats.blacklist || 0;
                 document.getElementById('stat-whitelist').textContent = stats.whitelist || 0;
+                renderLastClean();
 
                 document.getElementById('tab-all-count').textContent = apps.length;
                 document.getElementById('tab-bl-count').textContent = blacklistSet.size;
@@ -2858,13 +2971,59 @@
             const cmd = writeJsonCmd(WL_LIVE, '/data/adb/HMAPLUS/WhiteList_web.json', sel)
                 + ' && (sh /data/adb/modules/HMAPLUS/clean.sh full >/dev/null 2>&1 &)';
             if (!window.ksu) return showToast('请在 KernelSU 环境下使用');
+
+            const btn = document.getElementById('save-btn');
+            const oldLabel = btn.textContent;
             try {
                 await ksuExec(cmd);
-                showToast('配置已保存，清理在后台执行');
-                setTimeout(() => location.reload(), 1500);
+                // 清理在后台跑，轮询 stats.json 看摘要何时刷新（最多约 30 秒）
+                btn.disabled = true;
+                btn.textContent = '清理中…';
+                showToast('配置已保存，正在清理');
+                const prevTime = stats.last_time || '';
+                let done = null;
+                for (let i = 0; i < 20; i++) {
+                    await new Promise(r => setTimeout(r, 1500));
+                    const s = await fetchStats();
+                    if (s && s.last_time && s.last_time !== prevTime) { done = s; break; }
+                }
+                btn.disabled = false;
+                btn.textContent = oldLabel;
+                if (done) {
+                    stats = done;
+                    document.getElementById('stat-blacklist').textContent = stats.blacklist || 0;
+                    document.getElementById('stat-whitelist').textContent = whiteSet.size;
+                    renderLastClean();
+                    updateBottomBar();
+                    showToast('清理完成 · ' + (done.last_round || 0) + ' 项');
+                } else {
+                    showToast('清理已提交，稍后可在运行日志查看结果');
+                }
             } catch (err) {
+                btn.disabled = false;
+                btn.textContent = oldLabel;
                 showToast('保存失败: ' + err.message);
             }
+        }
+
+        // ===== 上次清理摘要 =====
+        function renderLastClean() {
+            const el = document.getElementById('last-clean');
+            if (!el) return;
+            if (!stats.last_time) {
+                el.textContent = '本次开机尚未清理';
+                return;
+            }
+            el.innerHTML = '上次清理 <b>' + stats.last_time + '</b> · 清理 <b>' +
+                (stats.last_round || 0) + '</b> 项 · 耗时 <b>' + (stats.last_duration || 0) + 's</b>';
+        }
+
+        async function fetchStats() {
+            try {
+                const r = await fetch('./stats.json?t=' + Date.now());
+                if (!r.ok) return null;
+                return await r.json();
+            } catch (e) { return null; }
         }
 
         // ===== 悬浮底栏：下滑隐藏，停止滑动后自动显示 =====

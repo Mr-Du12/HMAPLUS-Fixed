@@ -15,6 +15,7 @@ STORE_DIR=/data/adb/HMAPLUS
 WL_STORE="$STORE_DIR/WhiteList_web.json"
 AUTO_STORE="$STORE_DIR/auto_clean.json"
 SKIP_STORE="$STORE_DIR/scope_skip.json"
+LOG_OFF_STORE="$STORE_DIR/log_off"
 CNT_STORE="$STORE_DIR/cleaned_count"
 PID_FILE="$WEB_DIR/pid.txt"
 MODULE_INFO_FILE="$WEB_DIR/module_info.json"
@@ -61,11 +62,20 @@ kill_old_instances() {
 COMPONENT="SVC"
 LOG_MAX_BYTES=131072
 
+# 日志分类：监听；ERROR/WARN 统一归到「异常」
+LOG_CAT="监听"
+LOG_OFF_FILE="$WEB_DIR/log_off"
+
 log_line() {
     local lvl=$1; shift
+    local msg=$1; shift
+    local cat=${1:-$LOG_CAT}
+    # 总开关：log_off 存在时一律不写
+    [ -f "$LOG_OFF_FILE" ] && return 0
+    case "$lvl" in ERROR|WARN) cat="异常" ;; esac
     local ts size
     ts=$(date '+%Y-%m-%d %H:%M:%S')
-    printf '[%s] [%s] [%s] %s\n' "$ts" "$lvl" "$COMPONENT" "$*" >> "$LOG_FILE" 2>/dev/null || return 0
+    printf '[%s] [%s] [%s] %s\n' "$ts" "$lvl" "$cat" "$msg" >> "$LOG_FILE" 2>/dev/null || return 0
     size=$(wc -c < "$LOG_FILE" 2>/dev/null | tr -d ' ')
     if [ -n "$size" ] && [ "$size" -gt "$LOG_MAX_BYTES" ]; then
         tail -n 600 "$LOG_FILE" > "${LOG_FILE}.tmp" 2>/dev/null \
@@ -161,6 +171,12 @@ init_web_data() {
     save_cfg "$LOCAL_WHITE" "$WL_STORE"
     save_cfg "$AUTO_FILE" "$AUTO_STORE"
     save_cfg "$SKIP_FILE" "$SKIP_STORE"
+    # 日志总开关：存在即关闭，开机从持久化目录还原
+    if [ -s "$LOG_OFF_STORE" ]; then
+        cp -f "$LOG_OFF_STORE" "$LOG_OFF_FILE" 2>/dev/null
+    elif [ -s "$LOG_OFF_FILE" ]; then
+        cp -f "$LOG_OFF_FILE" "$LOG_OFF_STORE" 2>/dev/null
+    fi
     pm list packages -3 --user 0 2>/dev/null | cut -d: -f2 | sort -u > "$WEB_DIR/app_raw.txt"
     chmod 666 "$WEB_DIR/app_raw.txt" 2>/dev/null
     [ -f "$MOD_DIR/.cleaned_count" ] || echo "0" > "$MOD_DIR/.cleaned_count"
@@ -221,20 +237,23 @@ release_pkg() {
 }
 
 # 兜底校验：标记中的应用若已无对应进程，视为已退出
+# /proc 只扫一次，结果复用给所有标记包，避免 N 个包扫 N 遍
 verify_alive() {
     [ -s "$ALIVE_FILE" ] || return 0
-    local pkg
+    local pkg running
+    running=$(cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\0' '\n' | sed 's/:.*$//' | grep -v '^$' | sort -u)
+    [ -z "$running" ] && return 0
     while IFS= read -r pkg; do
         [ -z "$pkg" ] && continue
-        pkg_running "$pkg" || release_pkg "$pkg"
+        printf '%s\n' "$running" | grep -Fxq "$pkg" 2>/dev/null || release_pkg "$pkg"
     done < "$ALIVE_FILE"
 }
 
-# --- 事件轮询：每 2 秒读取一次 events 缓冲，与上一批比对只取新增行 ---
+# --- 事件轮询：每 3 秒读取一次 events 缓冲，与上一批比对只取新增行 ---
 # 只认应用主进程；:子进程 的启停一律忽略，避免运行中被反复触发清理。
 poll_proc_events() {
     local dump newp line proc
-    dump=$(logcat -b events -d -t 400 2>/dev/null | grep -aE 'am_proc_start|am_proc_died')
+    dump=$(logcat -b events -d -t 150 2>/dev/null | grep -aE 'am_proc_start|am_proc_died')
     [ -z "$dump" ] && return 0
 
     if [ -f "$PREV_EVENTS" ]; then
@@ -265,7 +284,7 @@ poll_proc_events() {
 init_proc_watch() {
     logcat -b events -c 2>/dev/null
     rm -f "$PREV_EVENTS" "$ALIVE_FILE" 2>/dev/null
-    log_line INFO "自动清理监听已启动（事件轮询，每 2 秒）"
+    log_line INFO "自动清理监听已启动（事件轮询，每 3 秒）"
 }
 
 # --- 队列有任务即执行一次全量清理（覆盖所有黑名单应用） ---
@@ -296,10 +315,10 @@ VER=$(grep '^version=' "$MOD_DIR/module.prop" 2>/dev/null | head -n1 | cut -d= -
 AUTO_N=$(grep -o '"' "$AUTO_FILE" 2>/dev/null | wc -l | tr -d ' '); AUTO_N=$((AUTO_N / 2))
 BL_N=$(grep -o '"' "$WEB_DIR/blacklist.json" 2>/dev/null | wc -l | tr -d ' '); BL_N=$((BL_N / 2))
 WL_N=$(grep -o '"' "$WEB_DIR/WhiteList_web.json" 2>/dev/null | wc -l | tr -d ' '); WL_N=$((WL_N / 2))
-log_line INFO "===== 服务启动 · v${VER:-?} · pid=$$ ====="
-log_line INFO "配置 · 自动清理 ${AUTO_N} 个 · 黑名单 ${BL_N} 个 · 白名单 ${WL_N} 个"
+log_line INFO "===== 服务启动 · v${VER:-?} · pid=$$ =====" 系统
+log_line INFO "配置 · 自动清理 ${AUTO_N} 个 · 黑名单 ${BL_N} 个 · 白名单 ${WL_N} 个" 配置
 if logcat -b events -d -t 1 >/dev/null 2>&1; then
-    log_line INFO "logcat 事件读取正常"
+    log_line INFO "logcat 事件读取正常" 系统
 else
     log_line ERROR "logcat 事件读取失败，自动清理将无法触发"
 fi
@@ -323,13 +342,13 @@ while :; do
 
     TICK=$((TICK + 1))
     # 每 30 秒兜底校验一次：应用已被回收则解除标记
-    if [ $((TICK % 15)) -eq 0 ]; then
+    if [ $((TICK % 10)) -eq 0 ]; then
         verify_alive
     fi
-    # 每 300 次（约 10 分钟）刷新一次列表与统计，不做清理
-    if [ "$TICK" -ge 300 ]; then
+    # 每 200 次（约 10 分钟）刷新一次列表与统计，不做清理
+    if [ "$TICK" -ge 200 ]; then
         sh "$MOD_DIR/clean.sh" lists >/dev/null 2>&1
         TICK=0
     fi
-    sleep 2
+    sleep 3
 done

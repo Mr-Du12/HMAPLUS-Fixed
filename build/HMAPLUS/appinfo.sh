@@ -10,12 +10,21 @@ META="$WEB_DIR/apps_meta.json"
 COMPONENT="APP"
 LOG_MAX_BYTES=131072
 
-# 统一日志格式：[时间] [级别] [来源] 消息，按大小轮转
+# 统一日志格式：[时间] [级别] [类别] 消息，按大小轮转
+# 日志分类：系统；ERROR/WARN 统一归到「异常」
+LOG_CAT="系统"
+LOG_OFF_FILE="$WEB_DIR/log_off"
+
 log_line() {
     local lvl=$1; shift
+    local msg=$1; shift
+    local cat=${1:-$LOG_CAT}
+    # 总开关：log_off 存在时一律不写
+    [ -f "$LOG_OFF_FILE" ] && return 0
+    case "$lvl" in ERROR|WARN) cat="异常" ;; esac
     local ts size
     ts=$(date '+%Y-%m-%d %H:%M:%S')
-    printf '[%s] [%s] [%s] %s\n' "$ts" "$lvl" "$COMPONENT" "$*" >> "$LOG_FILE" 2>/dev/null
+    printf '[%s] [%s] [%s] %s\n' "$ts" "$lvl" "$cat" "$msg" >> "$LOG_FILE" 2>/dev/null
     size=$(wc -c < "$LOG_FILE" 2>/dev/null | tr -d ' ')
     if [ -n "$size" ] && [ "$size" -gt "$LOG_MAX_BYTES" ]; then
         tail -n 600 "$LOG_FILE" > "${LOG_FILE}.tmp" 2>/dev/null \
