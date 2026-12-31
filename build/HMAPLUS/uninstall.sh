@@ -1,7 +1,6 @@
 #!/system/bin/sh
-PATH=/data/adb/ksu/bin:$PATH
-
-# 卸载模块时尝试卸载 UID 内核模块
+# 清理历史版本可能留下的 UID 内核模块与守护进程
+pkill -9 -x fgp-sync 2>/dev/null
 if lsmod 2>/dev/null | grep -q '^fgetpriority'; then
     rmmod fgetpriority 2>/dev/null
 fi

@@ -1,7 +1,7 @@
 id=HMAPLUS
 name=HMAPLUS-Fixed
-version=V1.71
-versionCode=171
+version=V1.80
+versionCode=180
 author=哒达鸭
-description=开机自动清理HMA黑名单应用目录 | UID内核隐藏 | WebUI重构
+description=自动清理HMA黑名单应用目录 | 清理范围自定义
 updateJson=https://raw.githubusercontent.com/Mr-Du12/HMAPLUS-Fixed/main/update.json

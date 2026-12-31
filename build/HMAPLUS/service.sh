@@ -9,6 +9,13 @@ WEB_DIR="$MOD_DIR/webroot"
 M_BASE="/data/media/0/Android"
 LOCAL_WHITE="$WEB_DIR/WhiteList_web.json"
 AUTO_FILE="$WEB_DIR/auto_clean.json"
+SKIP_FILE="$WEB_DIR/scope_skip.json"
+# 配置持久化目录：模块目录会在升级时被整体替换，配置必须放在这里
+STORE_DIR=/data/adb/HMAPLUS
+WL_STORE="$STORE_DIR/WhiteList_web.json"
+AUTO_STORE="$STORE_DIR/auto_clean.json"
+SKIP_STORE="$STORE_DIR/scope_skip.json"
+CNT_STORE="$STORE_DIR/cleaned_count"
 PID_FILE="$WEB_DIR/pid.txt"
 MODULE_INFO_FILE="$WEB_DIR/module_info.json"
 LOG_FILE="$WEB_DIR/hmaplusa_log.txt"
@@ -109,13 +116,51 @@ ensure_default_auto() {
     chmod 666 "$AUTO_FILE" 2>/dev/null
 }
 
+# --- 目录级白名单默认空 ---
+ensure_default_scope_skip() {
+    if [ ! -f "$SKIP_FILE" ] || [ ! -s "$SKIP_FILE" ]; then
+        printf '{"data":[],"obb":[],"media":[]}\n' > "$SKIP_FILE"
+    fi
+    chmod 666 "$SKIP_FILE" 2>/dev/null
+}
+
+# --- 配置持久化：以 /data/adb/HMAPLUS 为准，开机还原到 webroot ---
+restore_cfg() {
+    _store=$1
+    _live=$2
+    mkdir -p "$STORE_DIR" 2>/dev/null
+    chmod 700 "$STORE_DIR" 2>/dev/null
+    if [ -s "$_store" ]; then
+        cp -f "$_store" "$_live" 2>/dev/null
+    elif [ -s "$_live" ]; then
+        cp -f "$_live" "$_store" 2>/dev/null
+        chmod 600 "$_store" 2>/dev/null
+    fi
+}
+
+save_cfg() {
+    _live=$1
+    _store=$2
+    [ -s "$_live" ] || return 0
+    cp -f "$_live" "$_store" 2>/dev/null
+    chmod 600 "$_store" 2>/dev/null
+}
+
 # --- 开机第 10 秒：初始化 WebUI 数据（不清理） ---
 init_web_data() {
     mkdir -p "$WEB_DIR" 2>/dev/null
     [ -f "$LOG_FILE" ] || : > "$LOG_FILE"
     chmod 666 "$LOG_FILE" 2>/dev/null
+    restore_cfg "$WL_STORE" "$LOCAL_WHITE"
+    restore_cfg "$AUTO_STORE" "$AUTO_FILE"
+    restore_cfg "$SKIP_STORE" "$SKIP_FILE"
+    restore_cfg "$CNT_STORE" "$MOD_DIR/.cleaned_count"
     ensure_default_whitelist
     ensure_default_auto
+    ensure_default_scope_skip
+    save_cfg "$LOCAL_WHITE" "$WL_STORE"
+    save_cfg "$AUTO_FILE" "$AUTO_STORE"
+    save_cfg "$SKIP_FILE" "$SKIP_STORE"
     pm list packages -3 --user 0 2>/dev/null | cut -d: -f2 | sort -u > "$WEB_DIR/app_raw.txt"
     chmod 666 "$WEB_DIR/app_raw.txt" 2>/dev/null
     [ -f "$MOD_DIR/.cleaned_count" ] || echo "0" > "$MOD_DIR/.cleaned_count"
@@ -237,9 +282,6 @@ drain_queue() {
 acquire_single_instance
 trap 'rm -rf "$SERVICE_LOCK"' EXIT
 kill_old_instances
-
-# UID 内核隐藏：按已保存开关状态加载（与清理解耦，UID 功能不碰）
-sh "$MOD_DIR/uid.sh" init >/dev/null 2>&1
 
 # 等待存储挂载完成
 until [ -d "/sdcard/Android" ]; do sleep 5; done

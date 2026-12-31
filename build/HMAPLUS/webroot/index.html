@@ -371,8 +371,16 @@
             transform: rotate(45deg);
         }
 
-        /* ===== UID 内核隐藏视图 ===== */
-        .uid-view { padding: 0 20px; }
+        /* ===== 列表上方提示 ===== */
+        .view-hint {
+            margin: 10px 22px 2px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--sub);
+        }
+        .view-hint b { color: var(--text); font-weight: 600; }
+
+        /* ===== UID 卡片（自动清理页复用） ===== */
 
         .uid-card {
             background: var(--card);
@@ -398,46 +406,6 @@
             margin-top: 4px;
             line-height: 1.4;
         }
-
-        .switch {
-            position: relative;
-            width: 52px;
-            height: 30px;
-            flex-shrink: 0;
-            margin-left: 14px;
-        }
-        .switch input {
-            position: absolute;
-            inset: 0;
-            opacity: 0;
-            margin: 0;
-            z-index: 2;
-            cursor: pointer;
-        }
-        .switch span {
-            display: block;
-            width: 100%;
-            height: 100%;
-            border-radius: 15px;
-            background: var(--sub);
-            opacity: 0.35;
-            position: relative;
-            transition: background 0.2s, opacity 0.2s;
-        }
-        .switch span::after {
-            content: '';
-            position: absolute;
-            top: 3px;
-            left: 3px;
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            background: #fff;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.25);
-            transition: transform 0.2s;
-        }
-        .switch input:checked + span { background: var(--green); opacity: 1; }
-        .switch input:checked + span::after { transform: translateX(22px); }
 
         .uid-section {
             display: flex;
@@ -698,6 +666,8 @@
         .menu-item.log .menu-icon { background: linear-gradient(135deg, #5b6abf, #7b8ad4); }
         .menu-item.about .menu-icon { background: linear-gradient(135deg, #34c77b, #40d88a); }
         .menu-item.reward .menu-icon { background: linear-gradient(135deg, #ff6b8a, #ff4d6d); }
+        .menu-item.cfg .menu-icon { background: linear-gradient(135deg, #7b8ad4, #34c77b); }
+        .menu-item.scope .menu-icon { background: linear-gradient(135deg, #f5a623, #e74c5e); }
 
         .menu-divider {
             height: 1px;
@@ -1036,6 +1006,168 @@
             font-size: 13px;
             color: var(--sub);
             line-height: 1.6;
+        }
+
+        /* 配置备份弹窗 */
+        .cfg-path {
+            margin: 16px 20px 0;
+            padding: 12px 14px;
+            background: var(--input);
+            border-radius: 12px;
+            font-size: 12px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            color: var(--sub);
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        .cfg-msg {
+            margin: 12px 20px 0;
+            font-size: 13px;
+            color: var(--blue);
+            line-height: 1.6;
+            min-height: 18px;
+        }
+
+        /* 目录白名单入口（实验性） */
+        .exp-badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: var(--orange);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            vertical-align: 2px;
+            letter-spacing: 0;
+        }
+
+        .scope-list { margin: 18px 20px 0; }
+
+        .scope-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            background: var(--input);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.15s;
+        }
+        .scope-card:active { transform: scale(0.98); background: var(--card); }
+
+        .scope-card-main { flex: 1; min-width: 0; }
+
+        .scope-card-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .scope-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .scope-chip {
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--sub);
+        }
+        .scope-chip b { color: var(--blue); font-weight: 800; }
+
+        .scope-path {
+            margin-top: 4px;
+            font-size: 11px;
+            color: var(--sub);
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            word-break: break-all;
+        }
+
+        .scope-arrow {
+            font-size: 20px;
+            line-height: 1;
+            color: var(--sub);
+            flex-shrink: 0;
+        }
+
+        .scope-note {
+            margin: 4px 20px 0;
+            font-size: 12px;
+            color: var(--sub);
+            line-height: 1.6;
+        }
+
+        /* ===== 目录白名单（二级页） ===== */
+        .skip-page {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 700;
+            background: var(--bg);
+            display: none;
+            flex-direction: column;
+            animation: slideInRight 0.3s ease;
+        }
+        .skip-page.show { display: flex; }
+
+        .skip-addbar {
+            display: flex;
+            gap: 8px;
+            padding: 12px 20px 0;
+        }
+
+        .skip-addbar input {
+            flex: 1;
+            height: 44px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--input);
+            color: var(--text);
+            padding: 0 14px;
+            font-size: 14px;
+            outline: none;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+        }
+        .skip-addbar input:focus { border-color: var(--blue); }
+
+        .skip-add-btn {
+            width: 74px;
+            height: 44px;
+            line-height: 44px;
+            text-align: center;
+            border-radius: 14px;
+            background: var(--blue);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .skip-add-btn:active { opacity: 0.8; }
+
+        .skip-hint {
+            margin: 10px 20px 0;
+            font-size: 12px;
+            color: var(--sub);
+            line-height: 1.6;
+        }
+
+        .skip-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 20px 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            -webkit-overflow-scrolling: touch;
         }
 
         /* 酷安按钮 */
@@ -1377,7 +1509,7 @@
             position: absolute;
             top: 3px;
             left: 3px;
-            width: calc((100% - 6px) / 3);
+            width: calc((100% - 6px) / 2);
             height: calc(100% - 6px);
             border-radius: 9px;
             background: var(--card);
@@ -1386,7 +1518,6 @@
             pointer-events: none;
         }
         .segment[data-active="auto"] .seg-thumb { transform: translateX(100%); }
-        .segment[data-active="uid"] .seg-thumb { transform: translateX(200%); }
         .seg-btn {
             position: relative;
             z-index: 1;
@@ -1469,8 +1600,7 @@
         body.theme-material .app-icon,
         body.theme-material .app-native-icon { border-radius: 14px; }
 
-        /* ===== UID 视图 ===== */
-        .uid-view { padding: 0 22px; }
+        /* ===== UID 卡片（自动清理页复用） ===== */
         /* 自动清理页：说明卡片与上方分段控件、下方搜索框/列表左右对齐 */
         #auto-view > .uid-card { margin: 0 22px 14px; }
         .uid-card {
@@ -1478,7 +1608,6 @@
             border-radius: var(--r-card);
             box-shadow: 0 4px 14px var(--shadow);
         }
-        .switch span { background: var(--input); }
         .uid-hint { line-height: 1.7; }
         .uid-item { border-radius: var(--r-card); }
 
@@ -1531,11 +1660,9 @@
             backdrop-filter: blur(20px);
         }
 
-        /* 深色主题对比度修正：分段滑块与开关轨道 */
+        /* 深色主题对比度修正：分段滑块 */
         /* Linear 主题：扁平描边、无投影 */
         body.theme-linear .seg-thumb { background: #1b1c21; }
-        body.theme-linear .switch span { background: #26272d; }
-        body.theme-linear .switch input:checked + span { background: var(--green); }
         body.theme-linear .app-card,
         body.theme-linear .stat-card,
         body.theme-linear .uid-card,
@@ -1552,7 +1679,7 @@
     <div class="header">
         <div class="header-left">
             <h1>HMA+ 配置中心</h1>
-            <div class="subtitle">智能清理 · UID 隐藏</div>
+            <div class="subtitle">智能清理 · 目录与自动清理</div>
         </div>
         <div class="header-right">
             <div class="icon-btn" onclick="onRefresh(event)" title="刷新">
@@ -1576,7 +1703,6 @@
         <div class="seg-thumb"></div>
         <button class="seg-btn active" id="seg-clean" onclick="switchView('clean')">目录清理</button>
         <button class="seg-btn" id="seg-auto" onclick="switchView('auto')">自动清理</button>
-        <button class="seg-btn" id="seg-uid" onclick="switchView('uid')">UID 隐藏</button>
     </div>
 
     <!-- ===== 视图一：目录清理 ===== -->
@@ -1612,6 +1738,8 @@
             </div>
         </div>
 
+        <div class="view-hint">勾选 = 加入白名单，名单内应用<b>不会被清理</b></div>
+
         <div id="list">
             <div class="loading-state">
                 <div class="spinner"></div>
@@ -1625,7 +1753,7 @@
         <div class="uid-card">
             <div>
                 <div class="uid-card-title">自动清理应用</div>
-                <div class="uid-card-sub">勾选应用名单，启动后自动清理全部黑名单列表</div>
+                <div class="uid-card-sub">勾选应用名单，冷启动后自动清理全部黑名单（仅冷启动生效）</div>
             </div>
         </div>
         <div class="search-wrap">
@@ -1639,32 +1767,11 @@
         </div>
     </div>
 
-    <!-- ===== 视图二：UID 隐藏 ===== -->
-    <div id="uid-view" class="uid-view" style="display:none">
-        <div class="uid-card">
-            <div>
-                <div class="uid-card-title">启用 UID 隐藏</div>
-                <div class="uid-card-sub" id="uid-status">正在读取模块状态…</div>
-            </div>
-            <label class="switch">
-                <input type="checkbox" id="uid-enabled" disabled>
-                <span></span>
-            </label>
-        </div>
-
-        <div class="uid-hint">通过内核模块 hook <code>getpriority</code>，按 HMA 黑名单隐藏进程优先级信息，由 fgp-sync 守护进程同步名单。开启后立即加载，关闭后卸载，不影响目录清理。</div>
-
-        <div class="uid-section">
-            <div class="uid-section-title">运行信息</div>
-        </div>
-        <ul class="uid-list" id="uid-list"></ul>
-    </div>
-
     <!-- 底部操作栏 -->
     <div class="bottom-bar" id="bottom-bar">
         <div class="bottom-stats">
             <div class="bottom-stat clean">
-                <span id="bs-label">已清理</span>
+                <span id="bs-label">累计清理</span>
                 <span class="bs-value" id="stat-cleaned">0</span>
                 <span id="bs-unit">项</span>
             </div>
@@ -1702,6 +1809,16 @@
                 <span>运行日志</span>
             </div>
             <div class="menu-divider"></div>
+            <div class="menu-item scope" onclick="onMenuScope()">
+                <div class="menu-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </div>
+                <span>目录白名单</span>
+                <span class="exp-badge">实验</span>
+            </div>
+            <div class="menu-divider"></div>
             <div class="menu-item update" onclick="onMenuUpdate()">
                 <div class="menu-icon">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1711,6 +1828,17 @@
                     </svg>
                 </div>
                 <span>更新</span>
+            </div>
+            <div class="menu-divider"></div>
+            <div class="menu-item cfg" onclick="onMenuConfig()">
+                <div class="menu-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                </div>
+                <span>配置备份</span>
             </div>
             <div class="menu-divider"></div>
             <div class="menu-item about" onclick="onMenuAbout()">
@@ -1782,6 +1910,91 @@
         </div>
     </div>
 
+    <!-- 配置备份弹窗 -->
+    <div class="about-overlay" id="config-overlay" onclick="closeConfigDialog()">
+        <div class="about-box" onclick="event.stopPropagation()">
+            <div class="about-header">
+                <div class="about-icon">⇅</div>
+                <div class="about-title">配置备份</div>
+                <div class="about-subtitle">导出或导入白名单与自动清理名单</div>
+            </div>
+            <div class="cfg-path">/sdcard/Download/HMAPLUS-config.json</div>
+            <div class="cfg-msg" id="cfg-msg"></div>
+            <div class="update-actions">
+                <div class="update-btn ghost" onclick="exportConfig()">导出</div>
+                <div class="update-btn primary" onclick="importConfig()">导入</div>
+            </div>
+            <div class="about-close" onclick="closeConfigDialog()">关闭</div>
+        </div>
+    </div>
+
+    <!-- 目录白名单入口（实验性） -->
+    <div class="about-overlay" id="scope-overlay" onclick="closeScopeDialog()">
+        <div class="about-box" onclick="event.stopPropagation()">
+            <div class="about-header">
+                <div class="about-icon">▣</div>
+                <div class="about-title">目录白名单 <span class="exp-badge">实验</span></div>
+                <div class="about-subtitle">点名保护某个目录，其余照常清理</div>
+            </div>
+            <div class="scope-list">
+                <div class="scope-card" onclick="openScopeSkip('data')">
+                    <div class="scope-card-main">
+                        <div class="scope-card-top">
+                            <span class="scope-name">data</span>
+                            <span class="scope-chip"><b id="skip-count-data">0</b> 个</span>
+                        </div>
+                        <div class="scope-path">/data/media/0/Android/data</div>
+                    </div>
+                    <div class="scope-arrow">›</div>
+                </div>
+                <div class="scope-card" onclick="openScopeSkip('obb')">
+                    <div class="scope-card-main">
+                        <div class="scope-card-top">
+                            <span class="scope-name">obb</span>
+                            <span class="scope-chip"><b id="skip-count-obb">0</b> 个</span>
+                        </div>
+                        <div class="scope-path">/data/media/0/Android/obb</div>
+                    </div>
+                    <div class="scope-arrow">›</div>
+                </div>
+                <div class="scope-card" onclick="openScopeSkip('media')">
+                    <div class="scope-card-main">
+                        <div class="scope-card-top">
+                            <span class="scope-name">media</span>
+                            <span class="scope-chip"><b id="skip-count-media">0</b> 个</span>
+                        </div>
+                        <div class="scope-path">/data/media/0/Android/media</div>
+                    </div>
+                    <div class="scope-arrow">›</div>
+                </div>
+            </div>
+            <div class="scope-note">名单内的应用只跳过对应目录，另外两项照常清理；名单为空时就是全量清理。</div>
+            <div class="about-close" onclick="closeScopeDialog()">关闭</div>
+        </div>
+    </div>
+
+    <!-- 目录白名单（二级页） -->
+    <div class="skip-page" id="skip-overlay">
+        <div class="log-header">
+            <div class="log-back" onclick="closeScopeSkip()">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </div>
+            <div class="log-title" id="skip-title">目录白名单</div>
+            <div class="log-clear" onclick="clearScopeSkip()">清空</div>
+        </div>
+        <div class="skip-addbar">
+            <input type="text" id="skip-input" placeholder="输入包名，回车添加" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <div class="skip-add-btn" onclick="addScopeSkipManual()">添加</div>
+        </div>
+        <div class="skip-hint" id="skip-hint">名单内的包名，其对应目录不会被清理</div>
+        <div class="search-wrap" style="margin-top:12px;margin-bottom:0">
+            <input type="search" class="search-bar" id="skip-search" placeholder="搜索应用名或包名...">
+        </div>
+        <div class="skip-list" id="skip-list"></div>
+    </div>
+
     <!-- 主题切换弹窗 -->
     <div class="theme-overlay" id="theme-overlay" onclick="closeThemePicker()">
         <div class="theme-box" onclick="event.stopPropagation()">
@@ -1831,13 +2044,13 @@
             <div class="about-header">
                 <div class="about-icon">H+</div>
                 <div class="about-title" id="about-title">HMA-Fixed</div>
-                <div class="about-subtitle">智能清理 · UID 隐藏</div>
+                <div class="about-subtitle">智能清理 · 目录与自动清理</div>
                 <div class="about-version" id="about-version">版本 --</div>
                 <div class="about-author">作者：<span class="author-name" id="about-author">哒达鸭</span></div>
             </div>
 
             <div class="about-notice" id="about-notice">
-                本模块基于 Hide My Applist 增强版，开机检查 HMA 配置下的应用目录，自动清理黑名单残留，并在开启后通过内核模块按 HMA 黑名单隐藏 getpriority 查询结果。本 WebUI 与 HMA 模块本身无关，如有问题请不要向 HMA 原作者反馈。
+                本模块基于 Hide My Applist 增强版，开机检查 HMA 配置下的应用目录，自动清理黑名单残留。本 WebUI 与 HMA 模块本身无关，如有问题请不要向 HMA 原作者反馈。
             </div>
 
             <div class="about-links">
@@ -1848,13 +2061,6 @@
                 <div class="link-btn github" onclick="openGithub()">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
                     GitHub
-                </div>
-            </div>
-
-            <div class="about-credits">
-                <div class="credits-title">特别鸣谢</div>
-                <div class="credits-content">
-                    UID内核隐藏取自模块<span class="credit-name">#fgetpriority</span>，by对此进行模块合并/Web UI整合
                 </div>
             </div>
 
@@ -1973,17 +2179,16 @@
         let currentView = 'clean';
 
         function switchView(view) {
+            // 兼容旧版本保存的视图值（uid 已移除）
+            if (view !== 'clean' && view !== 'auto') view = 'clean';
             currentView = view;
             document.querySelector('.segment').dataset.active = view;
             document.getElementById('seg-clean').classList.toggle('active', view === 'clean');
             document.getElementById('seg-auto').classList.toggle('active', view === 'auto');
-            document.getElementById('seg-uid').classList.toggle('active', view === 'uid');
             document.getElementById('clean-view').style.display = view === 'clean' ? 'block' : 'none';
             document.getElementById('auto-view').style.display = view === 'auto' ? 'block' : 'none';
-            document.getElementById('uid-view').style.display = view === 'uid' ? 'block' : 'none';
             localStorage.setItem('hma_view', view);
             updateBottomBar();
-            if (view === 'uid' && !uidLoaded) loadUid();
         }
 
         function updateBottomBar() {
@@ -1993,24 +2198,17 @@
             const totalEl = document.getElementById('stat-total').parentElement;
             const btn = document.getElementById('save-btn');
             if (currentView === 'clean') {
-                label.textContent = '已清理';
+                label.textContent = '累计清理';
                 unit.textContent = '项';
                 value.textContent = stats.cleaned || 0;
                 totalEl.innerHTML = '<span>共</span><span class="bs-value" id="stat-total">' + apps.length + '</span><span>个应用</span>';
-                btn.textContent = '保存';
+                btn.textContent = '保存并清理';
             } else if (currentView === 'auto') {
                 label.textContent = '已勾选';
                 unit.textContent = '个';
                 value.textContent = autoSet.size;
                 totalEl.innerHTML = '<span>候选</span><span class="bs-value" id="stat-total">' + autoApps.length + '</span><span>个应用</span>';
                 btn.textContent = '保存';
-            } else {
-                const on = document.getElementById('uid-enabled').checked;
-                label.textContent = 'UID 隐藏';
-                unit.textContent = '';
-                value.textContent = on ? '开' : '关';
-                totalEl.innerHTML = '<span>内核模块</span><span class="bs-value" id="stat-total" style="color:var(--green)">' + (uidState && uidState.loaded ? '已加载' : '未加载') + '</span>';
-                btn.textContent = '保存 UID 隐藏';
             }
         }
 
@@ -2050,6 +2248,215 @@
 
         function closeReward() {
             document.getElementById('reward-overlay').classList.remove('show');
+        }
+
+        // ===== 配置备份（导出 / 导入） =====
+        const CFG_FILE = '/sdcard/Download/HMAPLUS-config.json';
+        const WL_LIVE = '/data/adb/modules/HMAPLUS/webroot/WhiteList_web.json';
+        const AUTO_LIVE = '/data/adb/modules/HMAPLUS/webroot/auto_clean.json';
+
+        function onMenuConfig() {
+            closeMenu();
+            setTimeout(() => {
+                cfgMsg('');
+                document.getElementById('config-overlay').classList.add('show');
+            }, 150);
+        }
+
+        function closeConfigDialog() {
+            document.getElementById('config-overlay').classList.remove('show');
+        }
+
+        function cfgMsg(text) {
+            const el = document.getElementById('cfg-msg');
+            if (el) el.textContent = text;
+        }
+
+        // 名单写盘：JSON 内容只有包名字符，整体用单引号包裹，避免 shell 二次解析
+        function writeJsonCmd(live, store, value) {
+            const json = JSON.stringify(value).replace(/'/g, `'\\''`);
+            return `echo '${json}' > ${live} && chmod 666 ${live} && mkdir -p /data/adb/HMAPLUS && cp -f ${live} ${store} && chmod 600 ${store}`;
+        }
+
+        async function exportConfig() {
+            if (!window.ksu) return showToast('请在 KernelSU 环境下使用');
+            const data = {
+                whitelist: Array.from(whiteSet).map(s => s.trim()).filter(Boolean),
+                auto: Array.from(autoSet).map(s => s.trim()).filter(Boolean),
+                skip: {
+                    data: skipArr('data').slice(),
+                    obb: skipArr('obb').slice(),
+                    media: skipArr('media').slice()
+                }
+            };
+            const json = JSON.stringify(data).replace(/'/g, `'\\''`);
+            try {
+                await ksuExec(`mkdir -p /sdcard/Download && echo '${json}' > ${CFG_FILE} && chmod 666 ${CFG_FILE}`);
+                cfgMsg('已导出：白名单 ' + data.whitelist.length + ' 个 · 自动清理 ' + data.auto.length + ' 个');
+            } catch (err) {
+                cfgMsg('导出失败：' + err.message);
+            }
+        }
+
+        async function importConfig() {
+            if (!window.ksu) return showToast('请在 KernelSU 环境下使用');
+            let text;
+            try {
+                text = await ksuExec(`cat ${CFG_FILE} 2>/dev/null`);
+            } catch (err) {
+                return cfgMsg('导入失败：读不到备份文件');
+            }
+            let obj;
+            try {
+                obj = JSON.parse((text || '').trim());
+            } catch (err) {
+                return cfgMsg('导入失败：文件格式不正确');
+            }
+            const wl = Array.isArray(obj.whitelist) ? obj.whitelist.filter(s => typeof s === 'string') : null;
+            const au = Array.isArray(obj.auto) ? obj.auto.filter(s => typeof s === 'string') : null;
+            const sk = (obj.skip && typeof obj.skip === 'object') ? obj.skip : null;
+            if (!wl && !au && !sk) return cfgMsg('导入失败：文件里没有名单数据');
+
+            const cmds = [];
+            if (wl) cmds.push(writeJsonCmd(WL_LIVE, '/data/adb/HMAPLUS/WhiteList_web.json', wl));
+            if (au) cmds.push(writeJsonCmd(AUTO_LIVE, '/data/adb/HMAPLUS/auto_clean.json', au));
+            if (sk) {
+                const v = {};
+                ['data', 'obb', 'media'].forEach(k => {
+                    v[k] = Array.isArray(sk[k]) ? sk[k].filter(s => typeof s === 'string') : [];
+                });
+                cmds.push(writeJsonCmd(SKIP_LIVE, '/data/adb/HMAPLUS/scope_skip.json', v));
+            }
+            try {
+                await ksuExec(cmds.join(' && ') + ' && (sh /data/adb/modules/HMAPLUS/clean.sh lists >/dev/null 2>&1 &)');
+                cfgMsg('导入成功，正在刷新…');
+                setTimeout(() => location.reload(), 1200);
+            } catch (err) {
+                cfgMsg('导入失败：' + err.message);
+            }
+        }
+
+        // ===== 目录白名单（实验性） =====
+        const SCOPE_KEYS = ['data', 'obb', 'media'];
+
+        function onMenuScope() {
+            closeMenu();
+            setTimeout(() => {
+                updateSkipCounts();
+                document.getElementById('scope-overlay').classList.add('show');
+            }, 150);
+        }
+
+        function closeScopeDialog() {
+            document.getElementById('scope-overlay').classList.remove('show');
+        }
+
+        // ===== 目录白名单（二级页） =====
+        const SKIP_LIVE = '/data/adb/modules/HMAPLUS/webroot/scope_skip.json';
+        let scopeSkip = { data: [], obb: [], media: [] };
+        let skipTarget = 'data';
+
+        function skipArr(k) {
+            if (!Array.isArray(scopeSkip[k])) scopeSkip[k] = [];
+            return scopeSkip[k];
+        }
+
+        function updateSkipCounts() {
+            SCOPE_KEYS.forEach(k => {
+                const el = document.getElementById('skip-count-' + k);
+                if (el) el.textContent = skipArr(k).length;
+            });
+        }
+
+        function openScopeSkip(k) {
+            skipTarget = k;
+            const input = document.getElementById('skip-input');
+            if (input) input.value = '';
+            const s = document.getElementById('skip-search');
+            if (s) s.value = '';
+            document.getElementById('skip-title').textContent = k + ' 白名单';
+            document.getElementById('skip-hint').textContent =
+                '只列 HMA 黑名单中的应用，勾选后它们的 ' + k + ' 目录会被保留，其它目录照常清理';
+            renderSkipList();
+            document.getElementById('skip-overlay').classList.add('show');
+        }
+
+        function closeScopeSkip() {
+            document.getElementById('skip-overlay').classList.remove('show');
+            updateSkipCounts();
+        }
+
+        async function persistScopeSkip() {
+            updateSkipCounts();
+            if (!window.ksu) return showToast('请在 KernelSU 环境下使用');
+            try {
+                await ksuExec(writeJsonCmd(SKIP_LIVE, '/data/adb/HMAPLUS/scope_skip.json', scopeSkip));
+            } catch (err) {
+                showToast('保存失败: ' + err.message);
+            }
+        }
+
+        function renderSkipList(kw = '') {
+            const listEl = document.getElementById('skip-list');
+            const cur = skipArr(skipTarget);
+            const curSet = new Set(cur);
+            listEl.innerHTML = '';
+
+            // 候选只取 HMA 黑名单应用（这些才是会被清理的目标），再补上已保存但当前未安装的包名
+            const base = new Set(apps);
+            cur.forEach(p => base.add(p));
+
+            const k = kw.toLowerCase();
+            const list = Array.from(base).filter(pkg =>
+                !kw || pkg.toLowerCase().includes(k) || appLabel(pkg).toLowerCase().includes(k)
+            );
+            list.sort((a, b) => (curSet.has(b) ? 1 : 0) - (curSet.has(a) ? 1 : 0));
+
+            if (list.length === 0) {
+                const empty = (apps.length === 0 && cur.length === 0)
+                    ? '黑名单为空，没有需要保护的目标'
+                    : '没有找到匹配的应用';
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <div class="empty-text">${empty}</div>
+                    </div>`;
+                return;
+            }
+
+            list.forEach(pkg => {
+                listEl.appendChild(buildAppRow(pkg, curSet.has(pkg), () => toggleScopeSkip(pkg)));
+            });
+        }
+
+        function toggleScopeSkip(pkg) {
+            const arr = skipArr(skipTarget);
+            const i = arr.indexOf(pkg);
+            if (i >= 0) arr.splice(i, 1);
+            else arr.push(pkg);
+            renderSkipList(document.getElementById('skip-search').value);
+            persistScopeSkip();
+        }
+
+        function addScopeSkipManual() {
+            const el = document.getElementById('skip-input');
+            const pkg = (el.value || '').trim().replace(/[^a-zA-Z0-9._-]/g, '');
+            if (!pkg || pkg.indexOf('.') < 0) return showToast('请输入正确的包名');
+            const arr = skipArr(skipTarget);
+            if (arr.indexOf(pkg) >= 0) return showToast('已在名单中');
+            arr.push(pkg);
+            el.value = '';
+            renderSkipList(document.getElementById('skip-search').value);
+            persistScopeSkip();
+            showToast('已加入 ' + skipTarget + ' 白名单');
+        }
+
+        function clearScopeSkip() {
+            if (!skipArr(skipTarget).length) return showToast('名单已经是空的');
+            scopeSkip[skipTarget] = [];
+            renderSkipList(document.getElementById('skip-search').value);
+            persistScopeSkip();
+            showToast('已清空 ' + skipTarget + ' 白名单');
         }
 
         function onMenuUpdate() {
@@ -2308,13 +2715,14 @@
         async function init() {
             loadModuleInfo();
             try {
-                const [rawRes, wRes, blRes, sRes, autoRes, metaRes] = await Promise.all([
+                const [rawRes, wRes, blRes, sRes, autoRes, metaRes, skipRes] = await Promise.all([
                     fetch('./app_raw.txt?t=' + Date.now()),
                     fetch('./WhiteList_web.json?t=' + Date.now()),
                     fetch('./blacklist.json?t=' + Date.now()).catch(() => null),
                     fetch('./stats.json?t=' + Date.now()).catch(() => null),
                     fetch('./auto_clean.json?t=' + Date.now()).catch(() => null),
-                    fetch('./apps_meta.json?t=' + Date.now()).catch(() => null)
+                    fetch('./apps_meta.json?t=' + Date.now()).catch(() => null),
+                    fetch('./scope_skip.json?t=' + Date.now()).catch(() => null)
                 ]);
 
                 whiteSet = new Set(await wRes.json());
@@ -2344,6 +2752,19 @@
                 if (sRes) {
                     stats = await sRes.json();
                 }
+
+                // 目录白名单：缺省为空
+                if (skipRes) {
+                    try {
+                        const sk = await skipRes.json();
+                        SCOPE_KEYS.forEach(k => {
+                            if (sk && Array.isArray(sk[k])) {
+                                scopeSkip[k] = sk[k].filter(x => typeof x === 'string');
+                            }
+                        });
+                    } catch (e) { /* 保持默认 */ }
+                }
+                updateSkipCounts();
 
                 // apps = 黑名单中的应用（按包名字母排序）
                 apps = filteredPkgs
@@ -2546,174 +2967,52 @@
 
         document.getElementById('search').oninput = e => render(e.target.value);
         document.getElementById('auto-search').oninput = e => renderAuto(e.target.value);
-
-        // ===== UID 隐藏（内核模块） =====
-        const UID_SCRIPT = '/data/adb/modules/HMAPLUS/uid.sh';
-
-        let uidLoaded = false;
-        let uidState = null;
-        let uidBusy = false;
-
-        function uidDirty() {
-            return !!uidState && document.getElementById('uid-enabled').checked !== uidState.enabled;
-        }
-
-        async function uidCommand(args) {
-            const out = await ksuExec('sh ' + UID_SCRIPT + ' ' + args);
-            return JSON.parse(out);
-        }
-
-        function uidInfoRow(label, value, color) {
-            const li = document.createElement('li');
-            li.className = 'uid-item';
-
-            const nameEl = document.createElement('div');
-            nameEl.className = 'uid-name';
-            nameEl.textContent = label;
-            li.appendChild(nameEl);
-
-            const badge = document.createElement('span');
-            badge.className = 'uid-badge';
-            if (color) badge.style.color = color;
-            badge.textContent = value;
-            li.appendChild(badge);
-            return li;
-        }
-
-        function renderUid() {
-            const enabledEl = document.getElementById('uid-enabled');
-            enabledEl.disabled = !(uidState && !uidBusy && uidState.supported);
-
-            const listEl = document.getElementById('uid-list');
-            listEl.replaceChildren();
-            if (uidState) {
-                listEl.appendChild(uidInfoRow('内核模块', uidState.loaded ? '已加载' : '未加载', uidState.loaded ? 'var(--green)' : ''));
-                listEl.appendChild(uidInfoRow('内核 KMI', uidState.module || '未知'));
-                listEl.appendChild(uidInfoRow('模块支持', uidState.supported ? '可用' : '当前内核不可用', uidState.supported ? 'var(--green)' : 'var(--red)'));
+        document.getElementById('skip-search').oninput = e => renderSkipList(e.target.value);
+        document.getElementById('skip-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addScopeSkipManual();
             }
-
-            const statusEl = document.getElementById('uid-status');
-            if (!uidState) {
-                statusEl.textContent = '连接模块失败';
-            } else if (!uidState.supported) {
-                statusEl.textContent = '当前内核没有匹配的模块，UID 隐藏不可用';
-            } else if (enabledEl.checked) {
-                statusEl.textContent = uidDirty() ? '保存后开启' : (uidState.loaded ? '已开启' : '已开启，等待加载');
-            } else {
-                statusEl.textContent = uidDirty() ? '保存后关闭' : '已关闭';
-            }
-
-            if (currentView === 'uid') updateBottomBar();
-        }
-
-        function acceptUid(state) {
-            if (typeof state.enabled !== 'boolean' || typeof state.loaded !== 'boolean' || typeof state.supported !== 'boolean') {
-                throw new Error('模块返回的状态无效');
-            }
-            uidState = state;
-            document.getElementById('uid-enabled').checked = state.enabled;
-            if (state.version) document.getElementById('about-version').textContent = '版本 ' + state.version;
-            renderUid();
-        }
-
-        async function loadUid() {
-            if (uidBusy) return;
-            if (uidDirty()) {
-                showToast('请先保存当前修改');
-                return;
-            }
-            if (!window.ksu) {
-                document.getElementById('uid-status').textContent = '请在 KernelSU 环境下使用';
-                return;
-            }
-            uidBusy = true;
-            renderUid();
-            try {
-                acceptUid(await uidCommand('status'));
-                uidLoaded = true;
-            } catch (err) {
-                uidState = null;
-                document.getElementById('uid-status').textContent = '连接模块失败：' + err.message;
-            } finally {
-                uidBusy = false;
-                renderUid();
-            }
-        }
-
-        document.getElementById('uid-enabled').addEventListener('change', () => {
-            renderUid();
         });
-
-        async function saveUid() {
-            if (uidBusy || !uidState) { showToast('模块状态未就绪'); return; }
-            if (!uidState.supported) { showToast('当前内核不支持 UID 隐藏'); return; }
-            const enabled = document.getElementById('uid-enabled').checked;
-
-            uidBusy = true;
-            document.getElementById('save-btn').textContent = '保存中...';
-            try {
-                acceptUid(await uidCommand('save ' + (enabled ? 1 : 0)));
-                showToast(enabled ? 'UID 隐藏已开启' : 'UID 隐藏已关闭');
-            } catch (err) {
-                showToast('保存失败: ' + err.message);
-                try { acceptUid(await uidCommand('status')); } catch (e) {}
-            } finally {
-                uidBusy = false;
-                renderUid();
-                updateBottomBar();
-            }
-        }
 
         // ===== 顶部刷新（按视图区分）=====
         function onRefresh(e) {
             if (e) e.stopPropagation();
-            if (currentView === 'uid') {
-                uidLoaded = false;
-                loadUid();
-                showToast('已刷新模块状态');
-            } else {
-                refreshAppList(e);
-            }
+            refreshAppList(e);
         }
 
         // ===== 保存按钮（按视图区分）=====
-        document.getElementById('save-btn').onclick = async () => {
-            if (currentView === 'uid') { saveUid(); return; }
-
-            if (currentView === 'auto') {
-                const arr = Array.from(autoSet).map(s => s.trim()).filter(Boolean);
-                const json = JSON.stringify(arr).replace(/"/g, '\\"');
-                const cmd = `echo "${json}" > /data/adb/modules/HMAPLUS/webroot/auto_clean.json && chmod 666 /data/adb/modules/HMAPLUS/webroot/auto_clean.json`;
-                if (window.ksu) {
-                    try {
-                        await ksuExec(cmd);
-                        showToast('自动清理配置已保存');
-                    } catch (err) {
-                        showToast('保存失败: ' + err.message);
-                    }
-                } else {
-                    showToast('请在 KernelSU 环境下使用');
-                }
-                return;
-            }
-
-            const sel = Array.from(whiteSet).map(s => s.trim().replace(/[^a-zA-Z0-9._-]/g, ''));
-            const json = JSON.stringify(sel).replace(/"/g, '\\"');
-            // 清理放后台执行，避免 ksu.exec 15 秒超时；锁文件保证单实例
-            const cmd = `echo "${json}" > /data/adb/modules/HMAPLUS/webroot/WhiteList_web.json && chmod 666 /data/adb/modules/HMAPLUS/webroot/WhiteList_web.json && (sh /data/adb/modules/HMAPLUS/clean.sh full >/dev/null 2>&1 &)`;
-
-            if (window.ksu) {
-                try {
-                    await ksuExec(cmd);
-                    showToast("配置已保存，清理在后台执行");
-                    setTimeout(() => location.reload(), 1500);
-                } catch (err) {
-                    showToast("保存失败: " + err.message);
-                }
-            } else {
-                showToast("请在 KernelSU 环境下使用");
-            }
+        document.getElementById('save-btn').onclick = () => {
+            if (currentView === 'auto') saveAuto();
+            else saveClean();
         };
+
+        async function saveAuto() {
+            const arr = Array.from(autoSet).map(s => s.trim()).filter(Boolean);
+            const cmd = writeJsonCmd(AUTO_LIVE, '/data/adb/HMAPLUS/auto_clean.json', arr);
+            if (!window.ksu) return showToast('请在 KernelSU 环境下使用');
+            try {
+                await ksuExec(cmd);
+                showToast('自动清理配置已保存');
+            } catch (err) {
+                showToast('保存失败: ' + err.message);
+            }
+        }
+
+        async function saveClean() {
+            const sel = Array.from(whiteSet).map(s => s.trim().replace(/[^a-zA-Z0-9._-]/g, '')).filter(Boolean);
+            // 清理放后台执行，避免 ksu.exec 15 秒超时；锁文件保证单实例
+            const cmd = writeJsonCmd(WL_LIVE, '/data/adb/HMAPLUS/WhiteList_web.json', sel)
+                + ' && (sh /data/adb/modules/HMAPLUS/clean.sh full >/dev/null 2>&1 &)';
+            if (!window.ksu) return showToast('请在 KernelSU 环境下使用');
+            try {
+                await ksuExec(cmd);
+                showToast('配置已保存，清理在后台执行');
+                setTimeout(() => location.reload(), 1500);
+            } catch (err) {
+                showToast('保存失败: ' + err.message);
+            }
+        }
 
         // ===== 悬浮底栏：下滑隐藏，停止滑动后自动显示 =====
         (function setupFloatingBar() {

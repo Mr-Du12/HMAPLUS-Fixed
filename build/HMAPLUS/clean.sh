@@ -12,6 +12,7 @@ WEB_DIR="$MOD_DIR/webroot"
 M_BASE="/data/media/0/Android"
 CONF_PATH=$(ls -d /data/misc/*hide_my_applist*/config.json 2>/dev/null | head -n1)
 LOCAL_WHITE="$WEB_DIR/WhiteList_web.json"
+SKIP_FILE="$WEB_DIR/scope_skip.json"
 CLEANED_FILE="$MOD_DIR/.cleaned_count"
 STATS_FILE="$WEB_DIR/stats.json"
 BLACKLIST_FILE="$WEB_DIR/blacklist.json"
@@ -75,6 +76,45 @@ is_whitelisted() {
     return 1
 }
 
+# --- 目录级白名单（实验）：按 data / obb / media 分别记录不清理的包名 ---
+SKIP_DATA=""
+SKIP_OBB=""
+SKIP_MEDIA=""
+
+load_scope_skip() {
+    SKIP_DATA=""
+    SKIP_OBB=""
+    SKIP_MEDIA=""
+    [ -f "$SKIP_FILE" ] || return 0
+    local raw k v
+    raw=$(cat "$SKIP_FILE" 2>/dev/null | tr -d '\n\r ')
+    for k in data obb media; do
+        v=$(printf '%s' "$raw" | grep -o "\"$k\":\[[^]]*\]" | head -n1 \
+            | sed 's/.*\[//; s/\]//' | tr -d '"' | tr ',' '\n' \
+            | sed 's/[^a-zA-Z0-9._-]//g' | grep '\.' | tr '\n' ' ')
+        case "$k" in
+            data)  SKIP_DATA=$v ;;
+            obb)   SKIP_OBB=$v ;;
+            media) SKIP_MEDIA=$v ;;
+        esac
+    done
+}
+
+scope_skip_list() {
+    case "$1" in
+        data)  printf '%s' "$SKIP_DATA" ;;
+        obb)   printf '%s' "$SKIP_OBB" ;;
+        media) printf '%s' "$SKIP_MEDIA" ;;
+    esac
+}
+
+is_scope_skipped() {
+    case " $(scope_skip_list "$1") " in
+        *" $2 "*) return 0 ;;
+    esac
+    return 1
+}
+
 # --- 读取 HMA 黑名单并写出 blacklist.json 供 WebUI ---
 load_blacklist() {
     BLACK_LIST=""
@@ -126,6 +166,10 @@ write_stats() {
 clean_pkg_dirs() {
     local pkg=$1 n=0 sub
     for sub in data obb media; do
+        if is_scope_skipped "$sub" "$pkg"; then
+            log_line INFO "目录白名单跳过 $pkg ($sub)"
+            continue
+        fi
         if [ -d "$M_BASE/$sub/$pkg" ]; then
             if rm -rf "$M_BASE/$sub/$pkg" 2>/dev/null; then
                 log_line INFO "已清理 $pkg ($sub)"
@@ -140,6 +184,7 @@ clean_pkg_dirs() {
 
 MODE=${1:-full}
 load_whitelist
+load_scope_skip
 load_blacklist
 load_cleaned
 
@@ -193,6 +238,8 @@ if [ "$ROUND" -gt 0 ]; then
     CLEANED_COUNT=$((CLEANED_COUNT + ROUND))
     echo "$CLEANED_COUNT" > "$CLEANED_FILE" 2>/dev/null
     chmod 666 "$CLEANED_FILE" 2>/dev/null
+    mkdir -p /data/adb/HMAPLUS 2>/dev/null
+    cp -f "$CLEANED_FILE" /data/adb/HMAPLUS/cleaned_count 2>/dev/null
 fi
 [ "$MODE" = "pkg" ] && log_line INFO "单包清理结束 · 清理 $ROUND 项"
 write_stats
